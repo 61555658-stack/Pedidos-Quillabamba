@@ -133,6 +133,7 @@ router.patch("/orders/:orderId/status",async(req,res)=>{
     if(!row) throw new AppError(404,"Pedido no encontrado.");
     if(user.role==="administrador_negocio") await ownsBusiness(user,row.restaurant_id);
     if(user.role==="repartidor" && row.delivery_partner_id!==Number(user.id)) throw new AppError(403,"Este pedido no está asignado a tu cuenta.");
+    if(status==="ready") throw new AppError(403,"Solo caja puede marcar un pedido como listo desde su turno.");
     const transitions:Record<string,string[]>={received:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["on_the_way","cancelled"],on_the_way:[],delivered:[],cancelled:[]};
     if(!transitions[row.status]?.includes(status)) throw new AppError(409,"Ese cambio de estado no está permitido.");
     if(user.role==="repartidor" && status!=="on_the_way") throw new AppError(403,"El repartidor solo puede iniciar el reparto y confirmar la entrega con una foto.");

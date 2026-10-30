@@ -13,7 +13,8 @@ const releasable = ['received', 'preparing', 'ready'];
 
 function OrderCard({ order, couriers, busy, onRelease }: { order: Order; couriers: { id: number; name: string }[]; busy: boolean; onRelease: (courierId: number | null) => void }) {
   const [courier, setCourier] = useState('');
-  const canAct = releasable.includes(order.status) && !order.deliveryPartnerName;
+  const canAct = releasable.includes(order.status) && (order.status !== 'ready' || !order.deliveryPartnerName);
+  const canAssignCourier = !order.deliveryPartnerName;
   return (
     <article className="rounded-2xl bg-card p-4 ring-1 ring-border animate-rise">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -34,12 +35,16 @@ function OrderCard({ order, couriers, busy, onRelease }: { order: Order; courier
       {order.deliveryPartnerName && <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold"><Bike className="h-3.5 w-3.5" /> {order.deliveryPartnerName}</p>}
       {canAct && (
         <div className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr_auto]">
-          <button disabled={busy} onClick={() => onRelease(null)} className={btnPrimary} data-testid={`cashier-release-${order.id}`}><Send className="h-4 w-4" /> Liberar a repartidores</button>
-          <select value={courier} onChange={(e) => setCourier(e.target.value)} className={inputCls} aria-label="Repartidor" data-testid={`cashier-courier-${order.id}`} disabled={busy || couriers.length === 0}>
-            <option value="">{couriers.length ? 'Elegir repartidor activo' : 'Sin repartidores activos'}</option>
-            {couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <button disabled={busy || !courier} onClick={() => onRelease(Number(courier))} className={btnGhost} data-testid={`cashier-assign-${order.id}`}>Asignar</button>
+          <button disabled={busy} onClick={() => onRelease(null)} className={btnPrimary} data-testid={`cashier-release-${order.id}`}>
+            <Send className="h-4 w-4" /> {order.status === 'ready' ? 'Liberar a repartidores' : order.deliveryPartnerName ? 'Marcar listo' : 'Marcar listo y liberar'}
+          </button>
+          {canAssignCourier && <>
+            <select value={courier} onChange={(e) => setCourier(e.target.value)} className={inputCls} aria-label="Repartidor" data-testid={`cashier-courier-${order.id}`} disabled={busy || couriers.length === 0}>
+              <option value="">{couriers.length ? 'Elegir repartidor activo' : 'Sin repartidores activos'}</option>
+              {couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <button disabled={busy || !courier} onClick={() => onRelease(Number(courier))} className={btnGhost} data-testid={`cashier-assign-${order.id}`}>Marcar listo y asignar</button>
+          </>}
         </div>
       )}
     </article>
@@ -59,7 +64,7 @@ export default function CashierPortalPage() {
   const doRelease = (orderId: number, courierId: number | null) => {
     setBusyId(orderId); setMessage(null);
     release.mutate({ orderId, data: { courierId } }, {
-      onSuccess: () => { setMessage({ kind: 'ok', text: courierId ? `Pedido #${orderId} asignado.` : `Pedido #${orderId} liberado para repartidores.` }); void state.refetch(); },
+      onSuccess: () => { setMessage({ kind: 'ok', text: courierId ? `Pedido #${orderId} listo y asignado.` : `Pedido #${orderId} listo para recoger.` }); void state.refetch(); },
       onError: (e) => setMessage({ kind: 'error', text: errText(e) }),
       onSettled: () => setBusyId(null),
     });

@@ -10,7 +10,7 @@ test("live tracking starts on acceptance, is private, expires and stops on compl
   await new Promise<void>(resolve => server.once("listening", resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
   const users: number[] = [], sessions: string[] = [];
-  let restaurantId: number | undefined, orderId: number | undefined;
+  let restaurantId: number | undefined, orderId: number | undefined, cashShiftId: number | undefined;
   const suffix = randomUUID();
   const position = { latitude: -12.8628, longitude: -72.6945, accuracy: 9 };
   const request = (sid: string, path: string, method = "GET", body?: unknown) =>
@@ -41,9 +41,23 @@ test("live tracking starts on acceptance, is private, expires and stops on compl
     assert.equal(claimed.status, 200);
     assert.equal((await claimed.json() as { status: string }).status, "received");
     assert.equal((await request(sessions[3], `/orders/${orderId}/claim`, "POST")).status, 409);
+    await pool.query("UPDATE public.sessions SET business_mode='administrator',business_admin_verified_at=now() WHERE id=$1", [sessions[4]]);
+    assert.equal((await request(sessions[4], `/orders/${orderId}/status`, "PATCH", {status:"preparing"})).status, 200);
+    assert.equal((await request(sessions[4], `/orders/${orderId}/status`, "PATCH", {status:"ready"})).status, 403);
     assert.equal((await request(sessions[2], path, "PUT", position)).status, 404);
     assert.equal((await request(sessions[2], `/orders/${orderId}/status`, "PATCH", {status:"on_the_way"})).status, 409);
-    await pool.query("UPDATE public.orders SET status='ready' WHERE id=$1", [orderId]);
+    const cashier = (await pool.query("SELECT username,shift FROM public.cashier_credentials ORDER BY username LIMIT 1")).rows[0];
+    assert.ok(cashier, "cashier credentials are configured");
+    cashShiftId = (await pool.query(
+      "INSERT INTO public.cash_shifts(business_id,opened_by,username,shift) VALUES($1,$2,$3,$4) RETURNING id",
+      [restaurantId, users[4], cashier.username, cashier.shift],
+    )).rows[0].id;
+    await pool.query("UPDATE public.sessions SET business_mode='cashier',cash_shift_id=$1 WHERE id=$2", [cashShiftId, sessions[4]]);
+    const cashierReady = await request(sessions[4], `/cashier/orders/${orderId}/release`, "POST", {courierId:null});
+    assert.equal(cashierReady.status, 200);
+    const readyOrder = await cashierReady.json() as { status: string; deliveryPartnerUserId: string };
+    assert.equal(readyOrder.status, "ready");
+    assert.equal(readyOrder.deliveryPartnerUserId, String(users[2]), "marking ready preserves the courier who claimed it early");
     assert.equal((await request(sessions[0], path, "PUT", position)).status, 403);
     assert.equal((await request(sessions[3], path, "PUT", position)).status, 404);
     for (const invalid of [{accuracy:251},{latitude:91},{longitude:-181},{accuracy:-1}]) {
@@ -71,9 +85,11 @@ test("live tracking starts on acceptance, is private, expires and stops on compl
       assert.equal((await request(sessions[2], path, "PUT", position)).status, 404);
     }
   } finally {
+    if (orderId) await pool.query("DELETE FROM public.cash_order_events WHERE order_id=$1", [orderId]);
     if (orderId) await pool.query("DELETE FROM public.orders WHERE id=$1", [orderId]);
-    if (restaurantId) await pool.query("DELETE FROM public.restaurants WHERE id=$1", [restaurantId]);
     await pool.query("DELETE FROM public.sessions WHERE id=ANY($1::text[])", [sessions]);
+    if (cashShiftId) await pool.query("DELETE FROM public.cash_shifts WHERE id=$1", [cashShiftId]);
+    if (restaurantId) await pool.query("DELETE FROM public.restaurants WHERE id=$1", [restaurantId]);
     await pool.query("DELETE FROM public.users WHERE id=ANY($1::int[])", [users]);
     await new Promise<void>(resolve => server.close(() => resolve()));
     await pool.end();

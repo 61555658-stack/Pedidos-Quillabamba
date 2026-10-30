@@ -506,7 +506,7 @@ export default function DeliveryPortalPage() {
           <>
             <section className="mt-8">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <div><h2 className="font-display text-xl font-bold">Pedidos disponibles</h2><p className="mt-1 text-xs text-muted-foreground">Puedes tomar un pedido apenas el cliente lo confirma, sin esperar la aprobación del negocio. Para iniciar el reparto, el negocio debe marcarlo listo. Actualización automática cada pocos segundos.</p></div>
+                <div><h2 className="font-display text-xl font-bold">Pedidos disponibles</h2><p className="mt-1 text-xs text-muted-foreground">Puedes tomar un pedido apenas el cliente lo confirma, sin esperar la aprobación del negocio. Para iniciar el reparto, caja debe marcarlo listo. Actualización automática cada pocos segundos.</p></div>
                 <span className="font-mono-app text-[10px] uppercase tracking-wide text-muted-foreground">{availableOrders.length} pedidos · {readyCount} listos</span>
               </div>
               <div className="mt-4 grid gap-4">
@@ -541,7 +541,7 @@ export default function DeliveryPortalPage() {
                           ? proofPhoto?.orderId === order.id ? 'Tomar otra foto' : 'Tomar foto del comprobante'
                           : order.status === 'ready'
                             ? 'Marcar en camino'
-                            : 'Esperando que el negocio lo marque listo'}
+                            : 'Esperando que caja lo marque listo'}
                       disabled={updateStatus.isPending || !['ready', 'on_the_way'].includes(order.status)}
                       actionTestId={`button-advance-order-${order.id}`}
                     />

@@ -90,13 +90,14 @@ router.post("/cashier/orders/:orderId/release",async(req,res)=>{
     const order=(await client.query("SELECT * FROM public.orders WHERE id=$1 AND restaurant_id=$2 FOR UPDATE",[orderId,shift.business_id])).rows[0];
     if(!order)throw new AppError(404,"El pedido no pertenece a esta caja.");
     if(!["received","preparing","ready"].includes(order.status))throw new AppError(409,"El pedido ya salió a reparto o fue finalizado.");
-    if(order.delivery_partner_id&&order.delivery_partner_id!==courierId)throw new AppError(409,"El pedido ya tiene un repartidor. Solicita la reasignación al administrador del sistema.");
+    if(courierId&&order.delivery_partner_id&&order.delivery_partner_id!==courierId)throw new AppError(409,"El pedido ya tiene otro repartidor. Solicita la reasignación al administrador del sistema.");
     if(courierId){
       const courier=await client.query("SELECT id FROM public.users WHERE id=$1 AND active AND role='repartidor' FOR SHARE",[courierId]);
       if(!courier.rowCount)throw new AppError(400,"Elige un repartidor habilitado.");
     }
-    if(!(order.status==="ready"&&order.cash_shift_id&&order.delivery_partner_id===courierId)){
-      await client.query("UPDATE public.orders SET status='ready',delivery_partner_id=$1,cash_shift_id=COALESCE(cash_shift_id,$2),updated_at=now() WHERE id=$3",[courierId,shift.id,orderId]);
+    const assignedCourierId=courierId??order.delivery_partner_id??null;
+    if(!(order.status==="ready"&&order.cash_shift_id&&order.delivery_partner_id===assignedCourierId)){
+      await client.query("UPDATE public.orders SET status='ready',delivery_partner_id=$1,cash_shift_id=COALESCE(cash_shift_id,$2),updated_at=now() WHERE id=$3",[assignedCourierId,shift.id,orderId]);
       await client.query("INSERT INTO public.cash_order_events(shift_id,order_id,action,courier_id) VALUES($1,$2,$3,$4)",[shift.id,orderId,courierId?"assigned":"released",courierId]);
     }
     await client.query("COMMIT");

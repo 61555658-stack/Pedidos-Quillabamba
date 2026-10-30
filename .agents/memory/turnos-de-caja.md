@@ -3,7 +3,7 @@ name: Turnos de caja del negocio
 description: Reglas de acceso y atribución de pedidos entre caja y administración del negocio.
 ---
 
-Después del inicio de sesión del negocio, ofrecer Cajero o Administrador del negocio. La caja tiene accesos por turno de mañana o tarde, y solo permite atender pedidos y liberarlos o asignarlos a repartidores. Registrar apertura y cierre automáticamente en el servidor y presentar las horas en Perú; cerrar requiere confirmación explícita.
+Después del inicio de sesión del negocio, ofrecer Cajero o Administrador del negocio. La caja tiene accesos por turno de mañana o tarde, y se encarga de marcar pedidos listos, liberarlos o asignarlos a repartidores. Registrar apertura y cierre automáticamente en el servidor y presentar las horas en Perú; cerrar requiere confirmación explícita.
 
 **Why:** El usuario pidió separar la operación de caja de la administración y que el administrador conozca quién atendió cada turno, sus horarios, productos, métodos de pago y repartidores.
 

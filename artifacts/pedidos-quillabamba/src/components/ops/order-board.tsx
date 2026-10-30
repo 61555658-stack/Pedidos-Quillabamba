@@ -40,7 +40,6 @@ function OrderCard({ o, couriers, isAdmin, run, busy }: { o: OpsOrder; couriers?
   const subtotal = o.items.reduce((s, i) => s + i.price * i.quantity, 0);
   const next: Array<{ s: OrderStatus; label: string }> = [];
   if (o.status === 'received') next.push({ s: 'preparing', label: 'Empezar preparación' });
-  if (o.status === 'preparing') next.push({ s: 'ready', label: 'Marcar listo' });
   const canCancel = ['received', 'preparing', 'ready'].includes(o.status);
   const activeCouriers = (couriers ?? []).filter((c) => c.role === 'repartidor' && c.active);
 
@@ -106,6 +105,7 @@ function OrderCard({ o, couriers, isAdmin, run, busy }: { o: OpsOrder; couriers?
         <div className="mt-4 flex flex-wrap gap-2">
           {next.map((n) => <button key={n.s} className={btnPrimary} disabled={isBusy || (n.s === 'on_the_way' && !o.deliveryPartnerUserId)} onClick={() => void setStatus(n.s)} data-testid={`button-order-${n.s}-${o.id}`}>{n.label}</button>)}
           {canCancel && <button className={btnDanger} disabled={isBusy} onClick={() => { if (window.confirm(`¿Cancelar el pedido #${o.id}?`)) void setStatus('cancelled'); }} data-testid={`button-order-cancel-${o.id}`}>Cancelar pedido</button>}
+          {o.status === 'preparing' && <p className="self-center text-[11px] text-muted-foreground">Caja marcará el pedido listo cuando esté preparado para recoger.</p>}
           {isAdmin && o.status === 'ready' && <p className="self-center text-[11px] text-muted-foreground">{o.deliveryPartnerUserId ? 'El repartidor inicia el viaje desde su panel al compartir su ubicación.' : 'Asigna un repartidor para que recoja el pedido e inicie el viaje.'}</p>}
         </div>
       )}
