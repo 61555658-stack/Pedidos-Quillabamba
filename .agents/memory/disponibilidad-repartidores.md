@@ -3,8 +3,8 @@ name: Visibilidad temprana de pedidos para repartidores
 description: Distinguir la visibilidad de un pedido confirmado de la autorización para recogerlo.
 ---
 
-El repartidor debe ver los pedidos sin asignar desde que el cliente confirma la compra, incluso mientras esperan al negocio o están en preparación. No ocultarlos hasta que estén listos.
+El repartidor debe ver y poder tomar pedidos sin asignar desde que el cliente confirma la compra, incluso mientras esperan al negocio o están en preparación. Tomar el pedido no inicia el reparto: el negocio aún debe marcarlo listo antes de que el repartidor pueda salir.
 
-**Why:** El usuario reportó como error no poder ver que había pedidos después de la confirmación del cliente. Necesita conocer la demanda sin esperar a que el negocio termine.
+**Why:** El usuario pidió que los repartidores puedan reservar un pedido sin esperar la confirmación del administrador del negocio, pero el despacho solo debe comenzar cuando el pedido esté listo.
 
-**How to apply:** Mantener visibles los estados recibido, en preparación y listo, con etiquetas claras. Distinguir el total de pedidos pendientes de los que ya se pueden tomar. La recogida sigue habilitándose únicamente al estar listo; no adelantar el despacho ni permitir dos repartidores para un pedido.
+**How to apply:** Permitir asignación atómica en estados recibido, en preparación y listo, manteniendo el estado de preparación del pedido. Bloquear el inicio del viaje y el GPS de reparto hasta que esté listo; no permitir dos repartidores para un pedido.

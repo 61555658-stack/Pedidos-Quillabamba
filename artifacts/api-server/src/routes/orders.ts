@@ -84,8 +84,8 @@ router.post("/orders/:orderId/claim",async(req,res)=>{
   const user=requireUser(req,["repartidor"]);
   const id=validId(req.params.orderId);
   const result=await pool.query(`UPDATE public.orders SET delivery_partner_id=$1,updated_at=now()
-    WHERE id=$2 AND status='ready' AND (delivery_partner_id IS NULL OR delivery_partner_id=$1) RETURNING id`,[Number(user.id),id]);
-  if(!result.rowCount) throw new AppError(409,"Otro repartidor tomó este pedido o aún no está listo para recoger.");
+    WHERE id=$2 AND status IN ('received','preparing','ready') AND (delivery_partner_id IS NULL OR delivery_partner_id=$1) RETURNING id`,[Number(user.id),id]);
+  if(!result.rowCount) throw new AppError(409,"Otro repartidor tomó este pedido o ya no está disponible.");
   res.json(GetOrderResponse.parse(toOrder(await visibleOrder(user,id),user.role)));
 });
 router.put("/orders/:orderId/assignment",async(req,res)=>{

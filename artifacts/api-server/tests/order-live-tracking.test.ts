@@ -31,14 +31,19 @@ test("live tracking starts on acceptance, is private, expires and stops on compl
     )).rows[0].id;
     orderId = (await pool.query(
       `INSERT INTO public.orders(restaurant_id,restaurant_name,customer_id,customer_name,total,status,payment_method,delivery_address,items,delivery_fee,delivery_location)
-       VALUES($1,'Synthetic tracking business',$2,'Synthetic tracking',23,'ready','cash','Synthetic destination',$3,3,$4) RETURNING id`,
+       VALUES($1,'Synthetic tracking business',$2,'Synthetic tracking',23,'received','cash','Synthetic destination',$3,3,$4) RETURNING id`,
       [restaurantId, users[0], JSON.stringify([{ id: 1, name: "Synthetic meal", price: 10, quantity: 2 }]), JSON.stringify({latitude:-12.864,longitude:-72.691,source:"map"})],
     )).rows[0].id;
     const path = `/orders/${orderId}/location`;
     assert.equal((await request("", path)).status, 401);
     assert.equal((await request(sessions[0], path)).status, 404);
-    assert.equal((await request(sessions[2], `/orders/${orderId}/claim`, "POST")).status, 200);
+    const claimed = await request(sessions[2], `/orders/${orderId}/claim`, "POST");
+    assert.equal(claimed.status, 200);
+    assert.equal((await claimed.json() as { status: string }).status, "received");
     assert.equal((await request(sessions[3], `/orders/${orderId}/claim`, "POST")).status, 409);
+    assert.equal((await request(sessions[2], path, "PUT", position)).status, 404);
+    assert.equal((await request(sessions[2], `/orders/${orderId}/status`, "PATCH", {status:"on_the_way"})).status, 409);
+    await pool.query("UPDATE public.orders SET status='ready' WHERE id=$1", [orderId]);
     assert.equal((await request(sessions[0], path, "PUT", position)).status, 403);
     assert.equal((await request(sessions[3], path, "PUT", position)).status, 404);
     for (const invalid of [{accuracy:251},{latitude:91},{longitude:-181},{accuracy:-1}]) {
