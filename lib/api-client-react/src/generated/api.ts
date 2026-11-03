@@ -29,6 +29,8 @@ import type {
   BusinessAdminRegistrationDecisionResult,
   BusinessAdminRegistrationRequests,
   BusinessAdministratorCredentials,
+  BusinessAdministratorPasswordReset,
+  BusinessAdministratorPasswordResetResult,
   CashOpenRequest,
   CashReleaseRequest,
   CashShift,
@@ -843,6 +845,77 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSetupBusinessAdministratorMutationOptions(options));
+    }
+
+export const getResetBusinessAdministratorPasswordUrl = () => {
+
+
+
+
+  return `/api/business/access/administrator/password`
+}
+
+/**
+ * @summary Reset business administrator password after email verification
+ */
+export const resetBusinessAdministratorPassword = async (businessAdministratorPasswordReset: BusinessAdministratorPasswordReset, options?: Parameters<typeof customFetch>[1]): Promise<BusinessAdministratorPasswordResetResult> => {
+
+  return customFetch<BusinessAdministratorPasswordResetResult>(getResetBusinessAdministratorPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(businessAdministratorPasswordReset)
+  }
+);}
+
+
+
+
+
+export const getResetBusinessAdministratorPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>, TError,{data: BodyType<BusinessAdministratorPasswordReset>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>, TError,{data: BodyType<BusinessAdministratorPasswordReset>}, TContext> => {
+
+const mutationKey = ['resetBusinessAdministratorPassword'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>, {data: BodyType<BusinessAdministratorPasswordReset>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resetBusinessAdministratorPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetBusinessAdministratorPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>>
+    export type ResetBusinessAdministratorPasswordMutationBody = BodyType<BusinessAdministratorPasswordReset>
+    export type ResetBusinessAdministratorPasswordMutationError = ErrorType<void>
+
+    /**
+ * @summary Reset business administrator password after email verification
+ */
+export const useResetBusinessAdministratorPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>, TError,{data: BodyType<BusinessAdministratorPasswordReset>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetBusinessAdministratorPassword>>,
+        TError,
+        {data: BodyType<BusinessAdministratorPasswordReset>},
+        TContext
+      > => {
+      return useMutation(getResetBusinessAdministratorPasswordMutationOptions(options));
     }
 
 export const getOpenCashShiftUrl = () => {

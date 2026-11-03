@@ -182,6 +182,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BusinessAccess" }
+  /business/access/administrator/password:
+    post:
+      operationId: resetBusinessAdministratorPassword
+      tags: [dashboard]
+      summary: Reset business administrator password after email verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BusinessAdministratorPasswordReset" }
+      responses:
+        "200":
+          description: Administrator password reset
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BusinessAdministratorPasswordResetResult" }
+        "403":
+          description: Email verification required
   /cashier/open:
     post:
       operationId: openCashShift
@@ -868,6 +886,16 @@ components:
       properties:
         username: { type: string, minLength: 3, maxLength: 40, pattern: '^[a-zA-Z0-9._-]+$' }
         password: { type: string, minLength: 8, maxLength: 128 }
+    BusinessAdministratorPasswordReset:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 8, maxLength: 128 }
+    BusinessAdministratorPasswordResetResult:
+      type: object
+      required: [updated]
+      properties:
+        updated: { type: boolean }
     BusinessAccess:
       type: object
       required: [mode, businesses, shift, administratorCredentialsConfigured]

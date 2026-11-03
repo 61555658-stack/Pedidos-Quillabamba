@@ -4,13 +4,14 @@ import { z } from "zod";
 import {
   OpenCashShiftBody, ReleaseCashierOrderBody, GetBusinessAccessResponse, GetCashierStateResponse,
   GetBusinessCashShiftResponse, ListBusinessCashShiftsResponse, GetOrderResponse,
-  EnterBusinessAdministratorBody, SetupBusinessAdministratorBody,
+  EnterBusinessAdministratorBody, SetupBusinessAdministratorBody, ResetBusinessAdministratorPasswordBody,
 } from "@workspace/api-zod";
 import { requireUser,ownsBusiness,AppError,orderSelect,toOrder,visibleOrder } from "../lib/operations-data";
-import { verifyPasswordHash } from "../lib/password";
+import { createPasswordHash, verifyPasswordHash } from "../lib/password";
 import { activeCashShift,cashShiftReport,closeCashShift,ownShift,shiftSelect,toShift } from "../lib/cash-register";
 import type { AppUser } from "../middlewares/appAuthMiddleware";
 import { unlockBusinessAdministration } from "../lib/business-administrator-access";
+import { consumeVerifiedRegistration } from "./registration-verification";
 
 const router:IRouter=Router();
 const id=(value:unknown)=>z.coerce.number().int().positive().parse(value);
@@ -37,6 +38,45 @@ router.post("/business/access/administrator/setup",async(req,res)=>{
   const credentials=SetupBusinessAdministratorBody.parse(req.body);
   await unlockBusinessAdministration(Number(user.id),req.cookies.sid,credentials,true);
   res.json(await accessContext({...user,businessMode:"administrator"}));
+});
+router.post("/business/access/administrator/password",async(req,res)=>{
+  const user=requireUser(req,["administrador_negocio"],true);
+  if(user.businessMode&&user.businessMode!=="choose"&&user.businessMode!=="administrator"){
+    throw new AppError(403,"Cierra caja antes de restablecer el acceso de administrador.");
+  }
+  const {password}=ResetBusinessAdministratorPasswordBody.parse(req.body);
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const account=await client.query(
+      "SELECT id FROM public.users WHERE id=$1 AND lower(email)=lower($2) AND role='administrador_negocio' AND active FOR UPDATE",
+      [Number(user.id),user.email],
+    );
+    if(!account.rowCount)throw new AppError(403,"La cuenta de administrador no está activa.");
+    const business=await client.query(
+      "SELECT id FROM public.restaurants WHERE administrator_id=$1 AND active LIMIT 1 FOR SHARE",
+      [Number(user.id)],
+    );
+    if(!business.rowCount)throw new AppError(403,"No tienes un negocio activo asignado.");
+    const credential=await client.query(
+      "SELECT user_id FROM public.business_administrator_credentials WHERE user_id=$1 FOR UPDATE",
+      [Number(user.id)],
+    );
+    if(!credential.rowCount)throw new AppError(409,"Este negocio todavía no tiene un acceso de administrador creado.");
+    if(!consumeVerifiedRegistration(user.email,"administrador_negocio")){
+      throw new AppError(403,"Verifica primero tu correo con el código enviado.");
+    }
+    await client.query(
+      "UPDATE public.business_administrator_credentials SET password_hash=$1,failed_attempts=0,locked_until=NULL WHERE user_id=$2",
+      [createPasswordHash(password),Number(user.id)],
+    );
+    await client.query(
+      "UPDATE public.sessions SET business_mode='choose',business_admin_verified_at=NULL WHERE user_id=$1 AND business_mode='administrator'",
+      [Number(user.id)],
+    );
+    await client.query("COMMIT");
+  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+  res.json({updated:true});
 });
 router.post("/cashier/open",async(req,res)=>{
   const user=requireUser(req,["administrador_negocio"],true);

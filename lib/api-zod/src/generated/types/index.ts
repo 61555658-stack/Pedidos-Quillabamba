@@ -17,6 +17,8 @@ export * from './businessAccess';
 export * from './businessAccessBusinessesItem';
 export * from './businessAccessMode';
 export * from './businessAdministratorCredentials';
+export * from './businessAdministratorPasswordReset';
+export * from './businessAdministratorPasswordResetResult';
 export * from './businessAdminRegistrationDecision';
 export * from './businessAdminRegistrationDecisionDecision';
 export * from './businessAdminRegistrationDecisionResult';

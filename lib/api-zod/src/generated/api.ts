@@ -293,6 +293,23 @@ export const SetupBusinessAdministratorResponse = zod.object({
 })
 
 
+/**
+ * @summary Reset business administrator password after email verification
+ */
+export const resetBusinessAdministratorPasswordBodyPasswordMin = 8;
+export const resetBusinessAdministratorPasswordBodyPasswordMax = 128;
+
+
+
+export const ResetBusinessAdministratorPasswordBody = zod.object({
+  "password": zod.string().min(resetBusinessAdministratorPasswordBodyPasswordMin).max(resetBusinessAdministratorPasswordBodyPasswordMax)
+})
+
+export const ResetBusinessAdministratorPasswordResponse = zod.object({
+  "updated": zod.boolean()
+})
+
+
 export const OpenCashShiftBody = zod.object({
   "businessId": zod.number(),
   "username": zod.string(),

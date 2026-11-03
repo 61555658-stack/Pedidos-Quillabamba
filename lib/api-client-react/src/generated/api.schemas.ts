@@ -196,6 +196,18 @@ export interface BusinessAdministratorCredentials {
   password: string;
 }
 
+export interface BusinessAdministratorPasswordReset {
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface BusinessAdministratorPasswordResetResult {
+  updated: boolean;
+}
+
 export type BusinessAccessMode = typeof BusinessAccessMode[keyof typeof BusinessAccessMode];
 
 

@@ -3,8 +3,9 @@ import { useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Briefcase, KeyRound, LogOut, Store } from 'lucide-react';
 import {
-  getGetBusinessAccessQueryKey, useEnterBusinessAdministrator, useGetBusinessAccess, useOpenCashShift,
-  useSetupBusinessAdministrator,
+  confirmRegistrationCode, getGetBusinessAccessQueryKey, sendRegistrationCode,
+  useEnterBusinessAdministrator, useGetBusinessAccess, useOpenCashShift,
+  useResetBusinessAdministratorPassword, useSetupBusinessAdministrator,
 } from '@workspace/api-client-react';
 import { clearSession, readSession } from '@/pages/role-access';
 import { Banner, Empty, LoadError, SelectInput, Skeleton, TextInput, btnGhost, btnPrimary } from '@/components/ops/ui';
@@ -36,17 +37,23 @@ export function BusinessAccessPage() {
   const access = useGetBusinessAccess({ query: { queryKey: getGetBusinessAccessQueryKey(), retry: false } });
   const enterAdmin = useEnterBusinessAdministrator();
   const setupAdmin = useSetupBusinessAdministrator();
+  const resetAdminPassword = useResetBusinessAdministratorPassword();
   const openShift = useOpenCashShift();
-  const [step, setStep] = useState<'choose' | 'cashier' | 'administrator'>('choose');
+  const [step, setStep] = useState<'choose' | 'cashier' | 'administrator' | 'administrator_reset'>('choose');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [adminConfirmation, setAdminConfirmation] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetPasswordConfirmation, setResetPasswordConfirmation] = useState('');
+  const [resetSending, setResetSending] = useState(false);
   const [bizId, setBizId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const logout = () => { clearSession(); setLocation('/login'); };
   const data = access.data;
+  const resetEmail = readSession()?.email ?? '';
 
   useEffect(() => { if (data?.mode === 'cashier') setLocation('/business/cashier'); }, [data?.mode, setLocation]);
 
@@ -84,6 +91,59 @@ export function BusinessAccessPage() {
         void access.refetch();
       },
     });
+  };
+  const requestAdminPasswordReset = async () => {
+    if (resetSending || !resetEmail) return;
+    setMessage(null);
+    setResetSending(true);
+    try {
+      const result = await sendRegistrationCode({ email: resetEmail, role: 'administrador_negocio' });
+      if (!result.sent) throw new Error('No se pudo enviar el código.');
+      setResetCode('');
+      setResetPassword('');
+      setResetPasswordConfirmation('');
+      setStep('administrator_reset');
+      setMessage({ kind: 'ok', text: 'Enviamos un código de verificación a tu correo. Caduca en 10 minutos.' });
+    } catch (error) {
+      setMessage({ kind: 'error', text: errText(error, 'No se pudo enviar el código. Inténtalo más tarde.') });
+    } finally {
+      setResetSending(false);
+    }
+  };
+  const submitAdminPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resetSending || !resetEmail) return;
+    setMessage(null);
+    if (!/^\d{6}$/.test(resetCode)) {
+      setMessage({ kind: 'error', text: 'Ingresa el código de seis dígitos que llegó a tu correo.' });
+      return;
+    }
+    if (resetPassword.length < 8) {
+      setMessage({ kind: 'error', text: 'La contraseña nueva debe tener al menos 8 caracteres.' });
+      return;
+    }
+    if (resetPassword !== resetPasswordConfirmation) {
+      setMessage({ kind: 'error', text: 'Las contraseñas nuevas no coinciden.' });
+      return;
+    }
+    setResetSending(true);
+    try {
+      const verified = await confirmRegistrationCode({
+        email: resetEmail, role: 'administrador_negocio', code: resetCode,
+      });
+      if (!verified.verified) throw new Error('No se pudo verificar el código.');
+      await resetAdminPassword.mutateAsync({ data: { password: resetPassword } });
+      setResetCode('');
+      setResetPassword('');
+      setResetPasswordConfirmation('');
+      setStep('administrator');
+      setMessage({ kind: 'ok', text: 'Contraseña actualizada. Ingresa con tu usuario y la nueva contraseña.' });
+      void qc.invalidateQueries();
+    } catch (error) {
+      setMessage({ kind: 'error', text: errText(error, 'No se pudo restablecer la contraseña.') });
+    } finally {
+      setResetSending(false);
+    }
   };
   const submitCashier = (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,6 +212,33 @@ export function BusinessAccessPage() {
             <button type="submit" disabled={adminPending || !adminUsername.trim() || !adminPassword || (adminSetup && !adminConfirmation)}
               className={`${btnPrimary} w-full`} data-testid="administrator-submit">
               {adminPending ? 'Verificando…' : adminSetup ? 'Crear acceso y entrar' : 'Entrar como administrador'}
+            </button>
+            {!adminSetup && readSession()?.role === 'administrador_negocio' && (
+              <button type="button" disabled={resetSending} onClick={() => void requestAdminPasswordReset()}
+                className="min-h-11 w-full text-center text-xs font-bold text-accent underline disabled:opacity-60" data-testid="button-forgot-business-admin-password">
+                {resetSending ? 'Enviando código…' : '¿Olvidaste la contraseña?'}
+              </button>
+            )}
+          </form>
+        ) : step === 'administrator_reset' && data.mode !== 'cashier_login' ? (
+          <form onSubmit={submitAdminPasswordReset} className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6 animate-rise" data-testid="administrator-password-reset-form">
+            <button type="button" disabled={resetSending} onClick={() => { setStep('administrator'); setMessage(null); }}
+              className={btnGhost} data-testid="button-admin-password-reset-back"><ArrowLeft className="h-4 w-4" /> Volver al acceso</button>
+            <div>
+              <h2 className="font-display text-xl font-bold">Restablece tu contraseña</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Enviamos un código a <b>{resetEmail}</b>. El código vence en 10 minutos.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Tu usuario de administrador no cambiará.</p>
+            </div>
+            <TextInput label="Código de seis dígitos" value={resetCode} onChange={e => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              inputMode="numeric" autoComplete="one-time-code" maxLength={6} required data-testid="input-admin-password-reset-code" />
+            <TextInput label="Nueva contraseña" type="password" value={resetPassword} onChange={e => setResetPassword(e.target.value)}
+              minLength={8} maxLength={128} autoComplete="new-password" required data-testid="input-admin-password-reset-new" />
+            <TextInput label="Confirma la nueva contraseña" type="password" value={resetPasswordConfirmation}
+              onChange={e => setResetPasswordConfirmation(e.target.value)} minLength={8} maxLength={128}
+              autoComplete="new-password" required data-testid="input-admin-password-reset-confirm" />
+            <button type="submit" disabled={resetSending || resetAdminPassword.isPending || resetCode.length !== 6 || !resetPassword || !resetPasswordConfirmation}
+              className={`${btnPrimary} w-full`} data-testid="button-admin-password-reset-submit">
+              {resetSending || resetAdminPassword.isPending ? 'Verificando…' : 'Verificar y cambiar contraseña'}
             </button>
           </form>
         ) : (

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import app from "../src/app";
 import { pool } from "@workspace/db";
 import { createPasswordHash, verifyPasswordHash } from "../src/lib/password";
+
+after(async () => { await pool.end(); });
 
 test("business administrator first setup, repeat authentication, session isolation, and lockout", async () => {
   const server = app.listen(0, "127.0.0.1");
@@ -92,6 +94,98 @@ test("business administrator first setup, repeat authentication, session isolati
     await pool.query("DELETE FROM public.restaurants WHERE id=ANY($1::int[])", [businessIds]);
     await pool.query("DELETE FROM public.users WHERE id=ANY($1::int[])", [userIds]);
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-    await pool.end();
+  }
+});
+
+test("business administrator password reset requires email verification and clears admin sessions", async () => {
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>(resolve => server.once("listening", resolve));
+  const port = (server.address() as { port: number }).port;
+  const userIds: number[] = [];
+  const businessIds: number[] = [];
+  const originalFetch = globalThis.fetch;
+  const originalFrom = process.env.SENDGRID_FROM_EMAIL;
+  const originalApiKey = process.env.SENDGRID_API_KEY;
+  const email = `admin-reset-${randomUUID()}@example.test`;
+  const originalPassword = `Original-${randomUUID()}`;
+  const newPassword = `Changed-${randomUUID()}`;
+  let verificationCode = "";
+  process.env.SENDGRID_FROM_EMAIL = "test@example.test";
+  process.env.SENDGRID_API_KEY = "test-only";
+  globalThis.fetch = async (_input, init) => {
+    const message = JSON.parse(String(init?.body)) as { content: { value: string }[] };
+    verificationCode = message.content[0]?.value.match(/\b\d{6}\b/)?.[0] ?? "";
+    return new Response(null, { status: 202 });
+  };
+  const request = async (sid: string | null, path: string, body?: unknown) => {
+    const response = await originalFetch(`http://127.0.0.1:${port}/api${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { ...(sid ? { Cookie: `sid=${sid}` } : {}), "Content-Type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    return { status: response.status, data: await response.json() as any };
+  };
+  try {
+    const user = (await pool.query(
+      `INSERT INTO public.users(name,email,password_hash,role,active)
+       VALUES('Synthetic reset owner',$1,$2,'administrador_negocio',true) RETURNING id`,
+      [email, createPasswordHash(`Primary-${randomUUID()}`)],
+    )).rows[0];
+    userIds.push(user.id);
+    const business = (await pool.query(
+      `INSERT INTO public.restaurants(name,ruc,address,phone,administrator_id,is_open,active,cuisine,delivery_fee,image,rating,delivery_minutes,featured)
+       VALUES('Synthetic reset business','','','',$1,true,true,'',0,'',0,30,false) RETURNING id`, [user.id],
+    )).rows[0];
+    businessIds.push(business.id);
+    await pool.query(
+      "INSERT INTO public.business_administrator_credentials(user_id,username,password_hash,failed_attempts) VALUES($1,'negocio',$2,4)",
+      [user.id, createPasswordHash(originalPassword)],
+    );
+    const currentSession = randomUUID();
+    const previousAdminSession = randomUUID();
+    await pool.query(
+      `INSERT INTO public.sessions(id,user_id,expires_at,business_mode,business_admin_verified_at)
+       VALUES($1,$2,now()+interval '1 hour','choose',NULL),($3,$2,now()+interval '1 hour','administrator',now())`,
+      [currentSession, user.id, previousAdminSession],
+    );
+
+    assert.equal((await request(null, "/business/access/administrator/password", { password: newPassword })).status, 401);
+    assert.equal((await request(currentSession, "/business/access/administrator/password", { password: newPassword })).status, 403);
+    const sent = await request(currentSession, "/auth/verification/send", { email, role: "administrador_negocio" });
+    assert.equal(sent.status, 200);
+    assert.match(verificationCode, /^\d{6}$/);
+    assert.equal((await request(currentSession, "/auth/verification/confirm", {
+      email, role: "administrador_negocio", code: verificationCode,
+    })).status, 200);
+
+    const reset = await request(currentSession, "/business/access/administrator/password", { password: newPassword });
+    assert.equal(reset.status, 200);
+    assert.equal(reset.data.updated, true);
+    const credential = (await pool.query(
+      "SELECT username,password_hash,failed_attempts,locked_until FROM public.business_administrator_credentials WHERE user_id=$1",
+      [user.id],
+    )).rows[0];
+    assert.equal(credential.username, "negocio");
+    assert.equal(credential.failed_attempts, 0);
+    assert.equal(credential.locked_until, null);
+    assert.ok(verifyPasswordHash(newPassword, credential.password_hash));
+    assert.notEqual(credential.password_hash, newPassword);
+    const sessionModes = await pool.query("SELECT id,business_mode FROM public.sessions WHERE id=ANY($1::text[])", [[currentSession, previousAdminSession]]);
+    assert.equal(sessionModes.rows.find(row => row.id === previousAdminSession)?.business_mode, "choose");
+
+    assert.equal((await request(currentSession, "/business/access/administrator", { username: "negocio", password: originalPassword })).status, 401);
+    assert.equal((await request(currentSession, "/business/access/administrator", { username: "negocio", password: newPassword })).status, 200);
+    assert.equal((await request(currentSession, "/business/access/administrator/password", { password: `Another-${randomUUID()}` })).status, 403, "email verification can only reset once");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalFrom === undefined) delete process.env.SENDGRID_FROM_EMAIL;
+    else process.env.SENDGRID_FROM_EMAIL = originalFrom;
+    if (originalApiKey === undefined) delete process.env.SENDGRID_API_KEY;
+    else process.env.SENDGRID_API_KEY = originalApiKey;
+    if (userIds.length) await pool.query("DELETE FROM public.business_administrator_credentials WHERE user_id=ANY($1::int[])", [userIds]);
+    await pool.query("DELETE FROM public.sessions WHERE user_id=ANY($1::int[])", [userIds]);
+    await pool.query("DELETE FROM public.restaurants WHERE id=ANY($1::int[])", [businessIds]);
+    if (userIds.length) await pool.query("DELETE FROM public.users WHERE id=ANY($1::int[])", [userIds]);
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });
