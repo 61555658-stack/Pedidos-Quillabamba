@@ -1,59 +1,74 @@
-# QUILLAYAA — Pedidos Quillabamba
+# QUILLA-YAA!
 
-Plataforma de delivery local para Quillabamba. Los clientes pueden explorar restaurantes, hacer pedidos y consultar su estado; los negocios gestionan pedidos y caja; los repartidores atienden entregas; y la administración supervisa la operación.
+## Plataforma web de pedidos de comida y bebidas de Quillabamba
 
-La interfaz web está diseñada para adaptarse a celulares y computadoras.
+### 1. Descripción del proyecto
 
-## Funcionalidades
+QUILLA-YAA! es una plataforma web de pedidos en línea que conecta a clientes con negocios de comida y bebidas de Quillabamba, La Convención, Cusco. Los clientes pueden consultar la oferta disponible y realizar pedidos; los negocios gestionan la preparación y entrega de los pedidos desde sus paneles.
 
-- Catálogo de restaurantes, carrito y proceso de compra.
-- Historial, seguimiento y constancias de pedidos para clientes.
-- Paneles para negocios, cajeros, repartidores y administración.
-- Gestión de pedidos, turnos de caja y asignación de repartidores.
-- Inicio de sesión y permisos según el rol del usuario.
-- API para conectar la aplicación web con los datos y las operaciones.
+### 2. Objetivo general
 
-## Tecnologías
+Desarrollar una plataforma web para gestionar negocios, productos, usuarios, pedidos y entregas de manera organizada y eficiente.
 
-- **Monorepo y paquetes:** pnpm workspaces.
-- **Lenguaje:** TypeScript; Node.js 24 para el entorno del proyecto.
-- **Frontend:** React 19, Vite, Tailwind CSS 4, TanStack Query y Wouter.
-- **Componentes e interacción:** Radix UI, Lucide, Framer Motion y Recharts.
+### 3. Funcionalidades principales
+
+- Registro e inicio de sesión de usuarios.
+- Gestión de usuarios y acceso según sus roles.
+- Consulta de negocios y sus productos.
+- Carrito y registro de pedidos.
+- Historial y seguimiento del estado de los pedidos.
+- Paneles para administrar pedidos recibidos.
+- Gestión de caja y asignación de repartidores.
+- Panel de repartidor para atender entregas.
+
+### 4. Roles del sistema
+
+- Cliente.
+- Repartidor.
+- Administrador del negocio.
+- Administrador del sistema.
+
+### 5. Tecnologías utilizadas
+
+- **Lenguaje:** TypeScript y JavaScript.
+- **Entorno de ejecución:** Node.js 24.
+- **Gestor de paquetes y monorepo:** pnpm workspaces.
+- **Frontend:** React 19 y Vite.
+- **Estilos e interfaz:** Tailwind CSS 4, Radix UI y Lucide.
+- **Estado y navegación:** TanStack Query y Wouter.
 - **API:** Express 5.
-- **Datos:** PostgreSQL, `pg`, Drizzle ORM y Drizzle Kit.
-- **Contratos y validación:** OpenAPI, Zod y Orval para generar clientes y esquemas.
+- **Base de datos:** PostgreSQL, con `pg` y Drizzle ORM.
+- **Validación y contratos de API:** Zod y OpenAPI; Orval genera el cliente y los esquemas compartidos.
 
-## Estructura del proyecto
+### 6. Base de datos
 
-```text
-artifacts/
-  pedidos-quillabamba/  Aplicación web
-  api-server/           API Express
-lib/
-  api-spec/             Especificación y generación de la API
-  api-client-react/     Cliente y hooks para React
-  api-zod/              Esquemas compartidos de validación
-  db/                   Conexión y esquema de PostgreSQL
-scripts/                Scripts de soporte del monorepo
-```
+La aplicación utiliza PostgreSQL para los datos de la plataforma, incluidos usuarios, negocios, productos, pedidos y operaciones de entrega. La API accede a la base de datos mediante `pg` y Drizzle ORM.
 
-## Requisitos
+La API requiere la variable de entorno `DATABASE_URL`. Otras funciones pueden necesitar configuración adicional, como `SENDGRID_API_KEY` y `SENDGRID_FROM_EMAIL` para el envío de correos, `CROMA_API_KEY` para las consultas a ese servicio y `PRIVATE_OBJECT_DIR` para archivos privados. Configura las credenciales como secretos del entorno y no las agregues al repositorio.
+
+### 7. Repositorio
+
+- **Proyecto:** Pedidos-Quillabamba.
+- **Organización/propietario:** 61555658-stack.
+- **Rama principal:** `main`.
+
+### 8. Ejecución del proyecto
+
+#### Requisitos
 
 - Node.js 24.
 - pnpm.
-- PostgreSQL accesible para la aplicación.
+- Una instancia de PostgreSQL y la variable `DATABASE_URL`.
 
-La API necesita `DATABASE_URL` con la conexión a PostgreSQL. Algunas funciones requieren configuración adicional en el entorno: `SENDGRID_API_KEY` y `SENDGRID_FROM_EMAIL` para correo, `CROMA_API_KEY` para las consultas que usan ese servicio y `PRIVATE_OBJECT_DIR` para archivos privados. Configura los valores sensibles como secretos del entorno; no los guardes en el repositorio.
+#### Instalación
 
-## Instalación y ejecución
-
-Desde la raíz del proyecto:
+Desde la raíz del repositorio:
 
 ```bash
 pnpm install
 ```
 
-Configura las variables de entorno necesarias y ejecuta la API y la web en terminales separadas:
+Configura las variables de entorno y ejecuta cada servicio en una terminal separada:
 
 ```bash
 pnpm --filter @workspace/api-server run dev
@@ -63,21 +78,21 @@ pnpm --filter @workspace/api-server run dev
 pnpm --filter @workspace/pedidos-quillabamba run dev
 ```
 
-En Replit, estos servicios corresponden a los workflows **API Server** y **web**. La aplicación web usa el puerto configurado por Vite y se comunica con la API del proyecto.
+En Replit, la API y la aplicación web se ejecutan mediante los workflows **API Server** y **web**.
 
-## Comandos útiles
+#### Comandos adicionales
 
 ```bash
-# Revisar tipos en los paquetes y artefactos
+# Verificar tipos en los paquetes y artefactos
 pnpm run typecheck
 
-# Revisar tipos y compilar los paquetes
+# Verificar tipos y compilar el proyecto
 pnpm run build
 
 # Compilar solo la aplicación web
 pnpm --filter @workspace/pedidos-quillabamba run build
 
-# Regenerar cliente y esquemas desde la especificación OpenAPI
+# Regenerar el cliente y los esquemas desde OpenAPI
 pnpm --filter @workspace/api-spec run codegen
 ```
 
@@ -87,4 +102,14 @@ Para aplicar cambios del esquema a una base de datos de desarrollo:
 pnpm --filter @workspace/db run push
 ```
 
-Revisa los cambios antes de aplicarlos y no ejecutes este comando contra una base de datos de producción sin un procedimiento de migración revisado.
+Revisa los cambios antes de aplicarlos. No ejecutes este comando contra producción sin un procedimiento de migración revisado.
+
+### 9. Equipo de desarrollo
+
+Proyecto académico – IV Ciclo 2026
+
+Instituto de Educación Superior Tecnológico Privado Urusayhua.
+
+### 10. Estado del proyecto
+
+Desarrollo progresivo de la plataforma QUILLA-YAA!, correspondiente a los entregables académicos del curso EFSRT.
