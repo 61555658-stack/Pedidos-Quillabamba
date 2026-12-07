@@ -6,9 +6,9 @@
 
 **Elige · Pide · Recibe.** Descubre cómo QUILLA-YAA! conecta los pedidos y las entregas en Quillabamba.
 
-- Duración: **24 segundos**.
-- Formato: **MP4, HD 1280 × 720, horizontal 16:9**, con música instrumental.
-- Presentación de la aplicación con su logo, capturas reales y una explicación sencilla de sus funciones.
+- Duración: **1 minuto y 25,5 segundos**.
+- Formato: **MP4, HD 1280 × 720, horizontal 16:9**, con narración en español y música instrumental de fondo.
+- Explicación de acceso por roles, compras del cliente, gestión del negocio, turnos y confirmación de pago en caja, reparto y administración. Incluye capturas de la aplicación y esquemas ilustrativos.
 - Abre **Ver video de QUILLA-YAA!** y presiona reproducir para verlo con música, sin descargarlo.
 
 ## Plataforma web de pedidos de comida y bebidas de Quillabamba
