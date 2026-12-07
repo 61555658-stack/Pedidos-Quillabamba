@@ -1,14 +1,15 @@
 # QUILLA-YAA!
 
-## Video introductorio — demostración final
+## Video de presentación de QUILLA-YAA!
 
-[**Ver o descargar el video introductorio de QUILLA-YAA!**](10_Demostracion/Video_Introductorio_QUILLA-YAA.mp4)
+[**Ver o descargar el video de QUILLA-YAA!**](10_Demostracion/Video_Introductorio_QUILLA-YAA.mp4)
 
-- Duración: **24 segundos**, dentro del rango solicitado de 15 a 30 segundos.
-- Formato: **MP4, 1280 × 720, horizontal 16:9**, con música instrumental.
-- Contenido: identidad de QUILLA-YAA!, capturas de la plataforma y roles del sistema.
-- Es un video introductorio; no sustituye la demostración funcional ni constituye una grabación de ejecución en localhost.
-- Si GitHub no lo reproduce en la página del archivo, utiliza **Download raw file** para descargarlo y reproducirlo.
+**Elige · Pide · Recibe.** Descubre cómo QUILLA-YAA! conecta los pedidos y las entregas en Quillabamba.
+
+- Duración: **24 segundos**.
+- Formato: **MP4, HD 1280 × 720, horizontal 16:9**, con música instrumental.
+- Presentación de la aplicación con su logo, capturas reales y una explicación sencilla de sus funciones.
+- Si GitHub no reproduce el archivo, utiliza **Download raw file** para descargarlo.
 
 ## Plataforma web de pedidos de comida y bebidas de Quillabamba
 
