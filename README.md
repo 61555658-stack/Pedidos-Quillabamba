@@ -2,14 +2,14 @@
 
 ## Video de presentación de QUILLA-YAA!
 
-[**Ver o descargar el video de QUILLA-YAA!**](10_Demostracion/Video_Introductorio_QUILLA-YAA.mp4)
+[**▶ Ver video de QUILLA-YAA!**](https://61555658-stack.github.io/Pedidos-Quillabamba/)
 
 **Elige · Pide · Recibe.** Descubre cómo QUILLA-YAA! conecta los pedidos y las entregas en Quillabamba.
 
 - Duración: **24 segundos**.
 - Formato: **MP4, HD 1280 × 720, horizontal 16:9**, con música instrumental.
 - Presentación de la aplicación con su logo, capturas reales y una explicación sencilla de sus funciones.
-- Si GitHub no reproduce el archivo, utiliza **Download raw file** para descargarlo.
+- Abre **Ver video de QUILLA-YAA!** y presiona reproducir para verlo con música, sin descargarlo.
 
 ## Plataforma web de pedidos de comida y bebidas de Quillabamba
 
