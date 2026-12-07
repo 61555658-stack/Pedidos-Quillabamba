@@ -1,5 +1,15 @@
 # QUILLA-YAA!
 
+## Video introductorio — demostración final
+
+[**Ver o descargar el video introductorio de QUILLA-YAA!**](10_Demostracion/Video_Introductorio_QUILLA-YAA.mp4)
+
+- Duración: **24 segundos**, dentro del rango solicitado de 15 a 30 segundos.
+- Formato: **MP4, 1280 × 720, horizontal 16:9**, con música instrumental.
+- Contenido: identidad de QUILLA-YAA!, Quilla Morro, capturas de la plataforma y roles del sistema.
+- Es un video introductorio; no sustituye la demostración funcional ni constituye una grabación de ejecución en localhost.
+- Si GitHub no lo reproduce en la página del archivo, utiliza **Download raw file** para descargarlo y reproducirlo.
+
 ## Plataforma web de pedidos de comida y bebidas de Quillabamba
 
 ### 1. Descripción del proyecto
