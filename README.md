@@ -6,7 +6,7 @@
 
 - Duración: **24 segundos**, dentro del rango solicitado de 15 a 30 segundos.
 - Formato: **MP4, 1280 × 720, horizontal 16:9**, con música instrumental.
-- Contenido: identidad de QUILLA-YAA!, Quilla Morro, capturas de la plataforma y roles del sistema.
+- Contenido: identidad de QUILLA-YAA!, capturas de la plataforma y roles del sistema.
 - Es un video introductorio; no sustituye la demostración funcional ni constituye una grabación de ejecución en localhost.
 - Si GitHub no lo reproduce en la página del archivo, utiliza **Download raw file** para descargarlo y reproducirlo.
 
